@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>สำหรับ Baby ของฉัน 🤍</title>
+
+<!--
+  =================================================================
+  7TH ANNIVERSARY GIFT WEBSITE — for "Baby"
+  Built as one single file (HTML + CSS + JS) for easy GitHub Pages hosting.
+  Structure of this file:
+    1. <head>      → fonts, meta tags
+    2. <style>     → all CSS (design tokens as CSS variables, layout, animations)
+    3. <body>      → HERO (breathing night-sky game) + LETTER section + footer
+    4. <script>    → game logic (clouds → stars), breathing guide, gentle reveals
+  =================================================================
+-->
+
+<!-- Google Fonts: "Mali" = soft, rounded, handwritten-feel Thai display font (used for headings/letter)
+     "Sarabun" = clean, highly readable Thai body font (used for paragraphs/UI text) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  /* ============================================================
+     DESIGN TOKENS — the whole palette & rhythm of the site lives
+     here as CSS variables, so everything stays consistent.
+     Palette: warm peach-cream base, soft lavender + pastel sky
+     blue floating above it, soft "ink" text (never harsh black).
+     ============================================================ */
+  :root{
+    --cream:        #FDF6F0;   /* warm peach-cream base */
+    --lavender:     #E8DFF5;   /* soft lavender cloud tone */
+    --sky:          #C9DEF0;   /* pastel sky blue */
+    --sky-deep:     #9FC0E6;   /* slightly deeper blue for night sky */
+    --night:        #3B3A5C;   /* dusky night-sky base, kept soft, not black */
+    --peach:        #F4B8A3;   /* warm peach accent for signature touches */
+    --peach-soft:   #FBD9C9;
+    --ink:          #5B5470;   /* soft ink for body text */
+    --ink-deep:     #423D55;   /* slightly deeper for headings */
+    --white-soft:   #FFFDF9;
+    --star:         #FFE9B8;   /* warm starlight color */
+
+    --font-display: 'Mali', cursive, sans-serif;
+    --font-body:    'Sarabun', sans-serif;
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --shadow-soft: 0 20px 60px -20px rgba(91, 84, 112, 0.35);
+  }
+
+  /* Respect users who prefer less motion — calm should never fight accessibility */
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  *{ box-sizing: border-box; }
+
+  html{ scroll-behavior: smooth; }
+
+  body{
+    margin: 0;
+    font-family: var(--font-body);
+    color: var(--ink);
+    background: var(--cream);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ============================================================
+     HERO SECTION — "Let the Night Breathe"
+     A dusky sky with slow drifting clouds. Each cloud is gently
+     pulsing with a soft inner shadow, representing a heavy thought.
+     Tapping a cloud lets it dissolve into a few twinkling stars —
+     a small, satisfying metaphor: heavy things can become light.
+     A breathing guide sits in the center to pace her down.
+     ============================================================ */
+  .hero{
+    position: relative;
+    min-height: 100vh;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, var(--night) 0%, #5A5780 45%, var(--sky-deep) 100%);
+    padding: 32px 16px 56px;
+    text-align: center;
+  }
+
+  /* soft glowing moon, purely decorative, drifts very slowly */
+  .moon{
+    position: absolute;
+    top: 8%;
+    right: 12%;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FFFBEF 0%, var(--star) 60%, rgba(255,233,184,0.2) 100%);
+    box-shadow: 0 0 60px 20px rgba(255, 233, 184, 0.25);
+    animation: floatSlow 10s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes floatSlow{
+    0%, 100%{ transform: translateY(0px); }
+    50%{ transform: translateY(14px); }
+  }
+
+  .hero-copy{
+    position: relative;
+    z-index: 3;
+    max-width: 640px;
+    margin-bottom: 18px;
+  }
+
+  .hero-eyebrow{
+    font-family: var(--font-body);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.75);
+    margin: 0 0 10px;
+  }
+
+  .hero-title{
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    color: var(--white-soft);
+    margin: 0 0 12px;
+    line-height: 1.45;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.15);
+  }
+
+  .hero-sub{
+    font-size: clamp(0.95rem, 2.4vw, 1.05rem);
+    color: rgba(255,255,255,0.8);
+    margin: 0;
+    line-height: 1.8;
+  }
+
+  /* ----- the night-sky "game" stage ----- */
+  .sky-stage{
+    position: relative;
+    z-index: 2;
+    width: min(92vw, 560px);
+    height: min(56vh, 380px);
+    margin-top: 8px;
+  }
+
+  /* the breathing guide — a soft glowing circle that slowly grows
+     and shrinks, with Thai text cycling "หายใจเข้า / หายใจออก" */
+  .breathe-guide{
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 96px;
+    height: 96px;
+    margin-top: -48px;
+    margin-left: -48px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.35), rgba(255,255,255,0.05) 70%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    pointer-events: none;
+    animation: breathe 8s ease-in-out infinite;
+  }
+  .breathe-guide span{
+    font-family: var(--font-display);
+    color: rgba(255,255,255,0.85);
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  @keyframes breathe{
+    0%, 100%{ transform: scale(0.85); opacity: 0.7; }
+    50%{ transform: scale(1.25); opacity: 1; }
+  }
+
+  /* a single "cloud" — a soft rounded shape made of overlapping
+     circles via box-shadow trick (no extra DOM elements needed) */
+  .cloud{
+    position: absolute;
+    width: 86px;
+    height: 40px;
+    background: rgba(255,255,255,0.85);
+    border-radius: 50px;
+    box-shadow:
+      24px -14px 0 -2px rgba(255,255,255,0.85),
+      -22px -8px 0 -6px rgba(255,255,255,0.8),
+      8px 10px 18px rgba(0,0,0,0.18);
+    cursor: pointer;
+    z-index: 2;
+    transition: transform 0.25s ease, filter 0.25s ease;
+    animation: driftCloud linear infinite;
+    will-change: transform;
+  }
+  .cloud:hover{ transform: scale(1.05); filter: brightness(1.05); }
+  .cloud:active{ transform: scale(0.94); }
+
+  @keyframes driftCloud{
+    0%{ transform: translateX(-6px); }
+    50%{ transform: translateX(6px); }
+    100%{ transform: translateX(-6px); }
+  }
+
+  /* when clicked, cloud dissolves: fades + scales down + drifts up */
+  .cloud.popping{
+    animation: none;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    opacity: 0;
+    transform: translateY(-18px) scale(0.7);
+    pointer-events: none;
+  }
+
+  /* a star born from a popped cloud — twinkles softly forever */
+  .star{
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--star);
+    box-shadow: 0 0 12px 4px rgba(255, 233, 184, 0.7);
+    pointer-events: none;
+    animation: twinkle 2.4s ease-in-out infinite;
+    opacity: 0;
+  }
+  @keyframes twinkle{
+    0%, 100%{ opacity: 0.35; transform: scale(0.85); }
+    50%{ opacity: 1; transform: scale(1.15); }
+  }
+
+  /* small particle burst shown briefly at the moment of popping */
+  .spark{
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--star);
+    pointer-events: none;
+    animation: sparkFly 0.7s ease-out forwards;
+  }
+  @keyframes sparkFly{
+    0%{ opacity: 1; transform: translate(0,0) scale(1); }
+    100%{ opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.3); }
+  }
+
+  .hero-hint{
+    position: relative;
+    z-index: 3;
+    margin-top: 18px;
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.6);
+  }
+  #cloudsLeftLabel{ font-weight: 600; color: rgba(255,255,255,0.85); }
+
+  /* gentle scroll-down cue at the very bottom of the hero */
+  .scroll-cue{
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    color: rgba(255,255,255,0.55);
+    font-size: 0.78rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-family: var(--font-body);
+  }
+  .scroll-cue .arrow{
+    width: 9px;
+    height: 9px;
+    border-right: 1.5px solid rgba(255,255,255,0.6);
+    border-bottom: 1.5px solid rgba(255,255,255,0.6);
+    transform: rotate(45deg);
+    animation: bob 2s ease-in-out infinite;
+  }
+  @keyframes bob{
+    0%, 100%{ transform: rotate(45deg) translate(0,0); }
+    50%{ transform: rotate(45deg) translate(3px, 3px); }
+  }
+
+  /* ============================================================
+     TRANSITION SKY — drifting soft clouds bridging hero → letter,
+     fading the dusky night into the warm cream daylight below.
+     ============================================================ */
+  .sky-transition{
+    position: relative;
+    height: 140px;
+    background: linear-gradient(180deg, var(--sky-deep) 0%, var(--sky) 55%, var(--lavender) 85%, var(--cream) 100%);
+    overflow: hidden;
+  }
+  .drift{
+    position: absolute;
+    background: rgba(255,255,255,0.7);
+    border-radius: 50%;
+    filter: blur(1px);
+    animation: floatAcross linear infinite;
+  }
+  @keyframes floatAcross{
+    from{ transform: translateX(-10vw); }
+    to{ transform: translateX(110vw); }
+  }
+
+  /* ============================================================
+     LETTER SECTION — the heart of the gift.
+     A soft, elegant card floating on a warm lavender/peach gradient,
+     gently fading in as she scrolls. Decorative ambient glows drift
+     slowly behind it for a calm, alive feeling without distraction.
+     ============================================================ */
+  .letter-section{
+    position: relative;
+    background: linear-gradient(160deg, var(--cream) 0%, var(--lavender) 55%, var(--peach-soft) 100%);
+    padding: 64px 16px 90px;
+    overflow: hidden;
+  }
+
+  /* soft ambient glow blobs, purely decorative, slow & subtle */
+  .glow{
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(40px);
+    opacity: 0.55;
+    pointer-events: none;
+    animation: glowFloat 14s ease-in-out infinite;
+  }
+  .glow.g1{ width: 240px; height: 240px; background: var(--sky); top: -60px; left: -80px; }
+  .glow.g2{ width: 280px; height: 280px; background: var(--peach); bottom: -100px; right: -100px; animation-delay: -4s; }
+  .glow.g3{ width: 180px; height: 180px; background: var(--lavender); top: 40%; right: 6%; animation-delay: -8s; }
+  @keyframes glowFloat{
+    0%, 100%{ transform: translate(0,0) scale(1); }
+    50%{ transform: translate(20px, -25px) scale(1.08); }
+  }
+
+  .letter-card{
+    position: relative;
+    z-index: 2;
+    max-width: 680px;
+    margin: 0 auto;
+    background: rgba(255, 253, 249, 0.85);
+    backdrop-filter: blur(6px);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    padding: clamp(28px, 6vw, 56px);
+    border: 1px solid rgba(255,255,255,0.6);
+
+    /* gentle fade/rise-in reveal, triggered via JS adding .visible */
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 1s ease, transform 1s ease;
+  }
+  .letter-card.visible{
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .letter-heading{
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.5rem, 5vw, 2rem);
+    color: var(--ink-deep);
+    text-align: center;
+    margin: 0 0 6px;
+  }
+  .letter-heading .heart{
+    display: inline-block;
+    animation: pulseHeart 2.4s ease-in-out infinite;
+  }
+  @keyframes pulseHeart{
+    0%, 100%{ transform: scale(1); }
+    50%{ transform: scale(1.15); }
+  }
+
+  .letter-subheading{
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--ink);
+    opacity: 0.75;
+    margin: 0 0 32px;
+    letter-spacing: 0.02em;
+  }
+
+  .letter-divider{
+    width: 64px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--sky), var(--peach));
+    border-radius: 4px;
+    margin: 0 auto 32px;
+  }
+
+  .letter-body p{
+    font-size: clamp(1rem, 2.4vw, 1.12rem);
+    line-height: 2;
+    color: var(--ink-deep);
+    margin: 0 0 22px;
+  }
+
+  .letter-body p.emphasis{
+    font-family: var(--font-display);
+    font-size: clamp(1.08rem, 2.6vw, 1.25rem);
+    font-weight: 500;
+    color: var(--ink-deep);
+    background: linear-gradient(180deg, transparent 60%, var(--peach-soft) 60%);
+    display: inline;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .letter-signoff{
+    text-align: right;
+    margin-top: 40px;
+  }
+  .letter-signoff .line1{
+    font-size: 0.95rem;
+    color: var(--ink);
+    opacity: 0.8;
+    margin: 0;
+  }
+  .letter-signoff .line2{
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.2rem, 3.2vw, 1.5rem);
+    color: var(--ink-deep);
+    margin: 4px 0 0;
+  }
+
+  /* ============================================================
+     BREATHING REMINDER STRIP — a tiny, calm closing note.
+     Not a CTA, not a gallery — just a gentle last whisper.
+     ============================================================ */
+  .closing{
+    position: relative;
+    z-index: 2;
+    max-width: 480px;
+    margin: 48px auto 0;
+    text-align: center;
+  }
+  .closing p{
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--ink-deep);
+    line-height: 1.9;
+    margin: 0;
+  }
+  .closing .small{
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    color: var(--ink);
+    opacity: 0.55;
+    margin-top: 14px;
+  }
+
+  /* ============================================================
+     RESPONSIVE TWEAKS — keep generous spacing & legible type on
+     small phone screens, since that's how she'll most likely see this.
+     ============================================================ */
+  @media (max-width: 480px){
+    .sky-stage{ height: 46vh; }
+    .moon{ width: 50px; height: 50px; top: 6%; right: 8%; }
+    .letter-card{ padding: 28px 20px; }
+    .letter-body p{ line-height: 1.9; }
+  }
+
+  /* subtle visible focus ring for accessibility, styled to match the palette */
+  a:focus-visible, button:focus-visible{
+    outline: 2px solid var(--peach);
+    outline-offset: 3px;
+  }
+</style>
+</head>
+
+<body>
+
+  <!-- ================= HERO: NIGHT-SKY BREATHING GAME ================= -->
+  <section class="hero" id="hero">
+    <div class="moon" aria-hidden="true"></div>
+
+    <div class="hero-copy">
+      <p class="hero-eyebrow">7th Anniversary 🤍</p>
+      <h1 class="hero-title">หายใจเข้าลึก ๆ แล้วค่อย ๆ<br>แตะให้เมฆหมอกกลายเป็นดาวนะคะ...</h1>
+      <p class="hero-sub">ไม่ต้องคิดอะไรมาก แค่ปล่อยมือไปเรื่อย ๆ ก็พอ</p>
+    </div>
+
+    <!-- the interactive stage: clouds are injected here by JS, breathing guide is static -->
+    <div class="sky-stage" id="skyStage">
+      <div class="breathe-guide" id="breatheGuide" aria-hidden="true">
+        <span id="breatheLabel">หายใจเข้า</span>
+      </div>
+      <!-- .cloud and .star elements get appended/removed here via JavaScript -->
+    </div>
+
+    <p class="hero-hint">เหลือเมฆอีก <span id="cloudsLeftLabel">8</span> ก้อน — ค่อย ๆ แตะไปเรื่อย ๆ นะ</p>
+
+    <button class="scroll-cue" id="scrollCue" aria-label="เลื่อนลงเพื่ออ่านจดหมาย">
+      <span>เลื่อนลงเพื่ออ่านจดหมายเล็ก ๆ</span>
+      <span class="arrow"></span>
+    </button>
+  </section>
+
+  <!-- ================= SOFT SKY TRANSITION (decorative only) ================= -->
+  <div class="sky-transition" id="skyTransition" aria-hidden="true">
+    <!-- drifting soft circles get added here by JS -->
+  </div>
+
+  <!-- ================= LETTER SECTION ================= -->
+  <section class="letter-section" id="letterSection">
+    <div class="glow g1" aria-hidden="true"></div>
+    <div class="glow g2" aria-hidden="true"></div>
+    <div class="glow g3" aria-hidden="true"></div>
+
+    <article class="letter-card" id="letterCard">
+      <h2 class="letter-heading">สุขสันต์ครบรอบ 7 ปีนะคะ<span class="heart"> 🤍</span></h2>
+      <p class="letter-subheading">จาก William ถึง Baby ที่รักที่สุด</p>
+      <div class="letter-divider" aria-hidden="true"></div>
+
+      <div class="letter-body">
+        <p>ถึง Baby ที่รักที่สุด,</p>
+
+        <p>วันนี้ครบ 7 ปีที่เราอยู่ด้วยกันแล้วนะ เป็น 7 ปีที่ผ่านมาเร็วมาก แต่ก็เต็มไปด้วยเรื่องราวมากมายที่เราสร้างมันขึ้นมาด้วยกัน ขอบคุณที่อยู่เคียงข้างกันมาตลอดเส้นทางนี้นะคะ</p>
+
+        <p>ช่วงนี้พี่รู้ว่า Baby แบกอะไรไว้หนักมากเลย ทั้งความเครียด ความกดดัน เรื่องที่คิดวนไปวนมาจนไม่มีความสุข พี่เห็นนะ และพี่เข้าใจว่ามันไม่ง่ายเลยสำหรับ Baby ตอนนี้</p>
+
+        <p class="emphasis">แต่อยากให้ Baby จำไว้เสมอนะคะว่า ไม่มีปัญหาไหนที่ไม่มีทางออก ทุกอย่างจะค่อย ๆ ดีขึ้นและลงตัวเอง ในที่สุดมันจะเรียบร้อยจริง ๆ</p>
+
+        <p>อย่ายอมแพ้นะคะ ลองค่อย ๆ หยุดคิดมากไปก่อน วางความกดดันที่ตัวเองแบกไว้ลงบ้าง ไม่ต้องรีบให้มันสมบูรณ์แบบในวันนี้ก็ได้ ค่อย ๆ ไปทีละก้าวก็พอแล้ว</p>
+
+        <p>ไม่ว่าจะเกิดอะไรขึ้นก็ตาม พี่อยู่ตรงนี้เสมอนะ อยู่ข้าง ๆ Baby ไม่ไปไหน Baby ไม่ต้องเผชิญสิ่งเหล่านี้คนเดียวเลยค่ะ</p>
+
+        <p>และไม่ต้องห่วงพี่เลยนะ พี่โอเคดี สิ่งที่พี่อยากให้ Baby ทำตอนนี้ มีอย่างเดียวเลยคือ หายใจเข้าลึก ๆ แล้วดูแลตัวเองให้ดีที่สุดก่อน เท่านั้นก็พอแล้วสำหรับพี่</p>
+
+        <p>สุขสันต์วันครบรอบ 7 ปีนะคะ Baby ขอบคุณที่เลือกเดินเคียงข้างพี่มาตลอดเวลานี้ และขอบคุณที่ยังเป็น Baby ของพี่อยู่เสมอ 🤍</p>
+      </div>
+
+      <div class="letter-signoff">
+        <p class="line1">รักเสมอ,</p>
+        <p class="line2">William Luvianus</p>
+      </div>
+    </article>
+
+    <div class="closing">
+      <p>หายใจเข้า... หายใจออก...<br>ทุกอย่างจะผ่านไปได้ด้วยดีนะ 🤍</p>
+      <p class="small">made with love, for Baby — 7th Anniversary</p>
+    </div>
+  </section>
+
+<script>
+/* =====================================================================
+   JAVASCRIPT — three small, independent pieces:
+   1. Breathing guide label sync   (text changes in time with the pulse)
+   2. Night-sky cloud game         (spawn clouds, pop → stars + sparks)
+   3. Scroll reveal + decorative drifting circles + scroll-cue button
+   No external libraries — everything is plain vanilla JS so this file
+   stays 100% self-contained and easy to host on GitHub Pages.
+   ===================================================================== */
+
+(function(){
+  "use strict";
+
+  /* ---------------------------------------------------------------
+     1) BREATHING LABEL — flips between "หายใจเข้า" (breathe in) and
+        "หายใจออก" (breathe out), timed to match the 8s CSS pulse
+        on .breathe-guide (4s in, 4s out).
+     --------------------------------------------------------------- */
+  var breatheLabel = document.getElementById("breatheLabel");
+  var breatheIn = true;
+  if (breatheLabel) {
+    setInterval(function () {
+      breatheIn = !breatheIn;
+      breatheLabel.textContent = breatheIn ? "หายใจเข้า" : "หายใจออก";
+    }, 4000);
+  }
+
+  /* ---------------------------------------------------------------
+     2) CLOUD → STAR GAME
+        - On load, scatter a handful of clouds at random positions
+          inside the #skyStage box, each with a randomized slow
+          drifting animation (so they don't all bob in sync).
+        - Clicking/tapping a cloud:
+            a) plays a short "popping" CSS transition (fade + rise)
+            b) spawns a few small spark particles flying outward
+            c) after the fade finishes, removes the cloud and
+               places a soft twinkling star in roughly the same spot
+            d) updates the "clouds left" counter
+        - This is intentionally low-stakes and mindless: there's no
+          score, no losing, just a satisfying repeated motion.
+     --------------------------------------------------------------- */
+  var stage = document.getElementById("skyStage");
+  var counterLabel = document.getElementById("cloudsLeftLabel");
+  var TOTAL_CLOUDS = 8;
+  var cloudsRemaining = TOTAL_CLOUDS;
+
+  // Keep track of stage size to randomize cloud placement safely inside it
+  function getStageBounds() {
+    var rect = stage.getBoundingClientRect();
+    return { w: rect.width, h: rect.height };
+  }
+
+  function randomBetween(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function spawnCloud(index) {
+    var bounds = getStageBounds();
+    var cloud = document.createElement("div");
+    cloud.className = "cloud";
+
+    // Keep clouds away from the very center where the breathing guide sits,
+    // and away from edges, so they look intentionally scattered.
+    var margin = 40;
+    var x, y, distFromCenter;
+    var centerX = bounds.w / 2;
+    var centerY = bounds.h / 2;
+    var attempts = 0;
+
+    do {
+      x = randomBetween(margin, Math.max(margin + 1, bounds.w - margin - 86));
+      y = randomBetween(margin, Math.max(margin + 1, bounds.h - margin - 40));
+      distFromCenter = Math.hypot((x + 43) - centerX, (y + 20) - centerY);
+      attempts++;
+    } while (distFromCenter < 70 && attempts < 12);
+
+    cloud.style.left = x + "px";
+    cloud.style.top = y + "px";
+
+    // Randomize each cloud's gentle horizontal drift so the sky feels alive,
+    // not mechanical (different duration + slight delay per cloud).
+    var duration = randomBetween(5, 9).toFixed(2);
+    var delay = randomBetween(-4, 0).toFixed(2);
+    cloud.style.animationDuration = duration + "s";
+    cloud.style.animationDelay = delay + "s";
+
+    cloud.setAttribute("role", "button");
+    cloud.setAttribute("aria-label", "แตะเพื่อให้เมฆก้อนนี้กลายเป็นดาว");
+    cloud.dataset.index = index;
+
+    cloud.addEventListener("click", onCloudPop);
+    // Support touch devices explicitly for snappier feedback on mobile
+    cloud.addEventListener("touchstart", function (e) {
+      e.preventDefault();
+      onCloudPop({ currentTarget: cloud });
+    }, { passive: false });
+
+    stage.appendChild(cloud);
+  }
+
+  function spawnSparks(x, y) {
+    for (var i = 0; i < 6; i++) {
+      var spark = document.createElement("div");
+      spark.className = "spark";
+      spark.style.left = x + "px";
+      spark.style.top = y + "px";
+
+      // Each spark flies outward in a random direction via CSS custom properties
+      var angle = randomBetween(0, Math.PI * 2);
+      var distance = randomBetween(18, 42);
+      spark.style.setProperty("--sx", (Math.cos(angle) * distance) + "px");
+      spark.style.setProperty("--sy", (Math.sin(angle) * distance) + "px");
+
+      stage.appendChild(spark);
+      // Clean up spark elements after their animation completes
+      setTimeout(function (el) { return function(){ el.remove(); }; }(spark), 750);
+    }
+  }
+
+  function spawnStar(x, y) {
+    var star = document.createElement("div");
+    star.className = "star";
+    star.style.left = x + "px";
+    star.style.top = y + "px";
+    star.style.animationDelay = randomBetween(0, 1.2).toFixed(2) + "s";
+    stage.appendChild(star);
+    // Fade the star in smoothly after insertion
+    requestAnimationFrame(function () {
+      star.style.transition = "opacity 0.6s ease";
+      star.style.opacity = "1";
+    });
+  }
+
+  function onCloudPop(e) {
+    var cloud = e.currentTarget;
+    if (cloud.classList.contains("popping")) return; // prevent double-pop
+    cloud.classList.add("popping");
+
+    var rect = cloud.getBoundingClientRect();
+    var stageRect = stage.getBoundingClientRect();
+    var localX = rect.left - stageRect.left + rect.width / 2;
+    var localY = rect.top - stageRect.top + rect.height / 2;
+
+    spawnSparks(localX, localY);
+
+    // Update the "clouds remaining" counter right away for instant feedback
+    cloudsRemaining = Math.max(0, cloudsRemaining - 1);
+    if (counterLabel) counterLabel.textContent = cloudsRemaining;
+
+    // After the fade-out/rise transition finishes, swap cloud for a star
+    setTimeout(function () {
+      cloud.remove();
+      spawnStar(localX - 5, localY - 5); // small offset so the star centers nicely
+      if (cloudsRemaining === 0) {
+        showAllClearMessage();
+      }
+    }, 600);
+  }
+
+  function showAllClearMessage() {
+    var hint = document.querySelector(".hero-hint");
+    if (hint) {
+      hint.innerHTML = "ฟ้าเริ่มสดใสแล้วนะ 🌟 ลองหายใจเข้าลึก ๆ อีกสักครั้ง แล้วเลื่อนลงไปอ่านข้อความเล็ก ๆ ข้างล่างนี้ดูนะคะ";
+    }
+  }
+
+  // Spawn the initial set of clouds once the stage has a measurable size
+  function initClouds() {
+    stage.querySelectorAll(".cloud, .star").forEach(function (el) { el.remove(); });
+    cloudsRemaining = TOTAL_CLOUDS;
+    if (counterLabel) counterLabel.textContent = cloudsRemaining;
+    for (var i = 0; i < TOTAL_CLOUDS; i++) {
+      spawnCloud(i);
+    }
+  }
+
+  // Wait a tick so layout has settled (important on mobile orientation load)
+  window.addEventListener("load", function () {
+    setTimeout(initClouds, 50);
+  });
+
+  /* ---------------------------------------------------------------
+     3) SCROLL REVEAL + decorative drifting circles + scroll cue
+     --------------------------------------------------------------- */
+
+  // Smooth-scroll the page down to the letter when the cue is tapped
+  var scrollCue = document.getElementById("scrollCue");
+  var letterSection = document.getElementById("letterSection");
+  if (scrollCue && letterSection) {
+    scrollCue.addEventListener("click", function () {
+      letterSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  // Fade + rise the letter card in once it's scrolled into view,
+  // using IntersectionObserver so it only triggers once, gently.
+  var letterCard = document.getElementById("letterCard");
+  if (letterCard && "IntersectionObserver" in window) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          letterCard.classList.add("visible");
+          observer.disconnect();
+        }
+      });
+    }, { threshold: 0.2 });
+    observer.observe(letterCard);
+  } else if (letterCard) {
+    // Fallback for very old browsers without IntersectionObserver support
+    letterCard.classList.add("visible");
+  }
+
+  // Populate the thin "sky transition" strip with a few soft drifting
+  // circles purely for atmosphere (no interaction needed here).
+  var transitionStrip = document.getElementById("skyTransition");
+  if (transitionStrip) {
+    var driftCount = 5;
+    for (var d = 0; d < driftCount; d++) {
+      var circle = document.createElement("div");
+      circle.className = "drift";
+      var size = randomBetween(14, 38);
+      circle.style.width = size + "px";
+      circle.style.height = size + "px";
+      circle.style.top = randomBetween(10, 90) + "%";
+      circle.style.animationDuration = randomBetween(18, 32) + "s";
+      circle.style.animationDelay = "-" + randomBetween(0, 20) + "s";
+      circle.style.opacity = randomBetween(0.3, 0.7).toFixed(2);
+      transitionStrip.appendChild(circle);
+    }
+  }
+
+})();
+</script>
+
+</body>
+</html>
